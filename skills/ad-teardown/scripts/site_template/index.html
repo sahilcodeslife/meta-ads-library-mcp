@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ad teardown</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='9' width='10' height='6' rx='2' fill='%232a78d6'/%3E%3Crect x='14' y='9' width='9' height='6' rx='2' fill='%23eb6834'/%3E%3Crect x='24' y='9' width='5' height='6' rx='2' fill='%231baf7a'/%3E%3Crect x='3' y='17' width='6' height='6' rx='2' fill='%232a78d6'/%3E%3Crect x='10' y='17' width='13' height='6' rx='2' fill='%23eb6834'/%3E%3Crect x='24' y='17' width='5' height='6' rx='2' fill='%231baf7a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script>
+  // apply a saved theme before first paint
+  try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+</head>
+<body>
+<div class="app">
+  <aside id="side"></aside>
+  <main id="main"><div class="page"><p class="empty">Loading…</p></div></main>
+</div>
+<div id="tip" role="tooltip"></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

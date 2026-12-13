@@ -3,3 +3,7 @@ __pycache__/
 *.pyc
 venv/
 .venv/
+analysis/*/media/
+analysis/black-woman-fatloss/
+CLAUDE_DESKTOP_SETUP.md
+claude_desktop_config.md

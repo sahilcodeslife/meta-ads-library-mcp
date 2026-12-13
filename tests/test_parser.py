@@ -49,6 +49,76 @@ def test_advertiser_and_dates():
     assert a["ads_using_creative"] == 3
 
 
+def test_iso_dates_month_first():
+    a, b = _parsed()
+    assert a["started_running_iso"] == "2026-01-05"
+    assert b["started_running_iso"] == "2026-02-16"
+    assert a["stopped_running_iso"] is None
+
+
+# Facebook's current render puts the day first ("23 Oct 2026"); the original regex
+# only matched "Oct 23, 2026", so every live ad came back with no start date.
+DAY_FIRST = """
+Library ID: 333333333333333
+Started running on 23 Oct 2026
+[Resilia](https://www.facebook.com/resilia101/)
+**Sponsored**
+Copy.
+
+Library ID: 444444444444444
+Started running on 7 Nov 2026
+[Resilia](https://www.facebook.com/resilia101/)
+
+Library ID: 555555555555555
+Inactive
+1 Sept 2026 - 15 Sept 2026
+[Old Brand](https://www.facebook.com/oldbrand/)
+
+Library ID: 666666666666666
+[No Date](https://www.facebook.com/nodate/)
+"""
+
+
+def test_day_first_dates_and_ranges():
+    ads = {a["library_id"]: a for a in m._parse_ad_library_markdown(DAY_FIRST)}
+    assert ads["333333333333333"]["started_running"] == "23 Oct 2026"
+    assert ads["333333333333333"]["started_running_iso"] == "2026-10-23"
+    assert ads["444444444444444"]["started_running_iso"] == "2026-11-07"
+    assert ads["555555555555555"]["started_running_iso"] == "2026-09-01"
+    assert ads["555555555555555"]["stopped_running_iso"] == "2026-09-15"
+    assert ads["666666666666666"]["started_running_iso"] is None
+
+
+def test_parse_fb_date_variants():
+    assert m._parse_fb_date("23 Oct 2026") == "2026-10-23"
+    assert m._parse_fb_date("Oct 23, 2026") == "2026-10-23"
+    assert m._parse_fb_date("September 3, 2026") == "2026-09-03"
+    assert m._parse_fb_date("31 Feb 2026") is None
+    assert m._parse_fb_date(None) is None
+
+
+def test_date_filter_keeps_undated_and_sorts_newest_first():
+    ads = m._parse_ad_library_markdown(DAY_FIRST)
+    out = m._finish(ads, DAY_FIRST, "2026-10-01", "", 0)
+    ids = [a["library_id"] for a in out["ads"]]
+    assert ids == ["444444444444444", "333333333333333", "666666666666666"]
+    assert out["total_ads_parsed"] == 4 and out["total_ads_returned"] == 3
+    assert out["undated_ads"] == 1
+    assert out["date_range"] == {"earliest": "2026-10-23", "latest": "2026-11-07"}
+    assert "raw_markdown" not in out
+
+    out = m._finish(ads, DAY_FIRST, "", "2026-10-31", -1)
+    assert {a["library_id"] for a in out["ads"]} == {"333333333333333", "555555555555555",
+                                                    "666666666666666"}
+    assert out["raw_markdown"] == DAY_FIRST
+
+
+def test_date_filter_rejects_bad_format():
+    import pytest
+    with pytest.raises(ValueError):
+        m._finish([], "", "Oct 1 2026", "", 0)
+
+
 def test_landing_url_decoded():
     a = _parsed()[0]
     assert a["landing_url"] == "https://glyver.net/"

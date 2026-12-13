@@ -20,7 +20,7 @@ at all. It renders the same Ad Library web page you'd open yourself and parses t
 
 ## What you get
 
-Two tools:
+Four tools. The first two parse the rendered cards:
 
 - **`search_ad_library(query, country="MX", ...)`** — keyword search.
 - **`scrape_ad_library_url(url, ...)`** — scrape any Ad Library URL you already have.
@@ -41,6 +41,32 @@ Both return structured records per ad:
 
 Plus an `advertisers` histogram and the `raw_markdown` of the page so the model can pull
 anything the parser missed.
+
+Two more tools read the page's **own data** instead of its rendered cards (the JSON records the
+Ad Library loads for every ad, first page and infinite scroll alike), which is where run lengths
+and video files live:
+
+- **`ad_library_records(url | page_id, active_status, max_ads, scroll_rounds, save_to)`**: every
+  ad on the page, in page order. An advertiser's "view all ads" link works as pasted.
+- **`download_ad_media(library_ids, out_dir, name_prefix, records_file, source_url, dedupe)`**:
+  saves each ad's video (HD, else SD) or image as `<name_prefix>-<id>.mp4` / `.jpg`.
+
+| field | meaning |
+|---|---|
+| `is_active`, `start`, `end`, `days_running` | run window (inactive ads too); days to today if active |
+| `collation_count` | ads sharing this creative and text |
+| `display_format` | `VIDEO`, `IMAGE`, `DCO` (dynamic), `CAROUSEL` |
+| `title`, `body`, `cta_text`, `link_url`, `language` | copy, button, destination, `lng=` from the link |
+| `videos[]` | `duration_s`, `asset_key` (same creative across ads), `hd_url`, `sd_url`, `preview_image` |
+| `images[]` | image URLs (cards included) |
+
+`ad_library_records` also returns the page's "~N results", counts by format and status, a
+days-running histogram, and the ads grouped by copy (oldest first). With `save_to` the full
+records go to a JSON file and the reply stays compact. Media URLs are signed and expire within
+hours (`oe` parameter): download from a fresh read. `download_ad_media` with `records_file` uses
+that file's URLs while they are still good, and otherwise renders `source_url` or each ad's own
+`?id=` page again. With `dedupe`, a video reused by several ads is saved once and the others are
+listed as `same_as`.
 
 ## Install
 
