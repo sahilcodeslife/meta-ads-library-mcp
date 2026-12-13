@@ -70,9 +70,13 @@ listed as `same_as`.
 
 ## Install
 
+**Step-by-step guide for macOS, Windows and Linux: [docs/setup.md](docs/setup.md).**
+
+The short version:
+
 ```bash
-git clone https://github.com/RamsesAguirre777/facebook-ads-library-mcp.git
-cd facebook-ads-library-mcp
+git clone https://github.com/sahilcodeslife/meta-ads-library-mcp.git
+cd meta-ads-library-mcp
 python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 python -m playwright install chromium   # crawl4ai needs a browser
@@ -158,6 +162,8 @@ Offline — they exercise the markdown parser against a fixture.
 MIT — see [LICENSE](LICENSE).
 
 ## Acknowledgments
+
+- Forked from [RamsesAguirre777/facebook-ads-library-mcp](https://github.com/RamsesAguirre777/facebook-ads-library-mcp)
 
 - [FastMCP](https://github.com/jlowin/fastmcp)
 - [crawl4ai](https://github.com/unclecode/crawl4ai)
