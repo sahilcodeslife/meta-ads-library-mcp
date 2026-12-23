@@ -32,8 +32,14 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-pids_on_port() { ss -ltnpH "sport = :$port" 2>/dev/null | { grep -o 'pid=[0-9]*' || true; } | cut -d= -f2 | sort -u; }
-cmdline() { tr '\0' ' ' <"/proc/$1/cmdline" 2>/dev/null || true; }
+pids_on_port() {
+  if command -v ss >/dev/null; then
+    ss -ltnpH "sport = :$port" 2>/dev/null | { grep -o 'pid=[0-9]*' || true; } | cut -d= -f2 | sort -u
+  else  # macOS
+    { lsof -nP -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null || true; } | sort -u
+  fi
+}
+cmdline() { ps -ww -p "$1" -o command= 2>/dev/null || true; }
 
 stop() {
   tmux kill-session -t "site-$port" 2>/dev/null || true
@@ -80,7 +86,7 @@ start() {
     exit 1
   fi
   local ip
-  ip="$(hostname -I 2>/dev/null | awk '{print $1}')"
+  ip="$( (hostname -I 2>/dev/null || ipconfig getifaddr en0 2>/dev/null || echo '<this-machine-ip>') | awk '{print $1}')"
   echo "serving $dir"
   echo "  on this machine:  $url"
   if [ "$host" = "0.0.0.0" ]; then

@@ -9,15 +9,21 @@
 # CPU only on the Jetson: expect ~2.6x slower than realtime with large-v3-turbo (measured 2026-11-27).
 # whisper.cpp is now built with CUDA and finds the Orin, but its buffer allocation fails
 # ("NvMapMemAllocInternalTagged ... error 12", then GGML_ASSERT(buffer) failed), so -ng is the default.
-# WHISPER_GPU=1 drops -ng, to retry the GPU if the box gets fixed.
-GPU_FLAG="-ng"; [[ "${WHISPER_GPU:-0}" == "1" ]] && GPU_FLAG=""
+# WHISPER_GPU=1 drops -ng, to retry the GPU if the box gets fixed. On macOS the GPU (Metal) is the default.
+#
+# On a Mac: brew install whisper-cpp ffmpeg, then set WHISPER_MODEL to a downloaded ggml model file.
+[[ "$(uname)" == "Darwin" ]] && gpu_default=1 || gpu_default=0
+GPU_FLAG="-ng"; [[ "${WHISPER_GPU:-$gpu_default}" == "1" ]] && GPU_FLAG=""
 
 set -uo pipefail
 
 WHISPER_DIR="${WHISPER_DIR:-/ssd/tools/whisper.cpp}"
 MODEL="${WHISPER_MODEL:-$WHISPER_DIR/models/ggml-large-v3-turbo-q5_0.bin}"
 BIN="$WHISPER_DIR/build/bin/whisper-cli"
-WORK="${TRANSCRIBE_TMP:-/ssd/scratch/transcribe}"
+[[ -x "$BIN" ]] || BIN="$(command -v whisper-cli || echo "$BIN")"
+if [[ -d /ssd/scratch ]]; then WORK=/ssd/scratch/transcribe; else WORK="${TMPDIR:-/tmp}/transcribe"; fi
+WORK="${TRANSCRIBE_TMP:-$WORK}"
+THREADS="$(nproc 2>/dev/null || sysctl -n hw.ncpu)"
 
 [[ $# -ge 2 ]] || { echo "usage: transcribe_batch.sh OUT_DIR FILE [FILE...]" >&2; exit 1; }
 OUT="$1"; shift
@@ -29,10 +35,10 @@ for IN in "$@"; do
   n=$((n + 1))
   name="$(basename "${IN%.*}")"
   if [[ -s "$OUT/$name.srt" ]]; then echo "[$n/$total] skip $name (done)"; continue; fi
-  wav="$(mktemp --tmpdir="$WORK" --suffix=.wav)"
+  wav="$WORK/$name.$$.wav"
   t0=$(date +%s)
   if ffmpeg -nostdin -loglevel error -y -i "$IN" -vn -ac 1 -ar 16000 -c:a pcm_s16le "$wav" \
-     && "$BIN" -m "$MODEL" -f "$wav" -l en -t "$(nproc)" $GPU_FLAG -otxt -osrt -of "$OUT/$name" --no-prints 2>>"$OUT/whisper.err"; then
+     && "$BIN" -m "$MODEL" -f "$wav" -l en -t "$THREADS" $GPU_FLAG -otxt -osrt -of "$OUT/$name" --no-prints 2>>"$OUT/whisper.err"; then
     echo "[$n/$total] done $name in $(( $(date +%s) - t0 ))s"
   else
     echo "[$n/$total] FAILED $name"; failed=$((failed + 1))

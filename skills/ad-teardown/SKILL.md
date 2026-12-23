@@ -9,7 +9,8 @@ The first run of this workflow is the worked example:
 `/ssd/projects/ecom/meta-ads-library-mcp/analysis/black-woman-fatloss/`. It covers Brooke Burke Body's 50
 longest-running ads. Open its `REPORT.md` and one `breakdowns/*.md` before writing; it's the depth to match.
 
-`$SKILL` below means this skill's base directory, and `$REPO` means `/ssd/projects/ecom/meta-ads-library-mcp`.
+`$SKILL` below means this skill's base directory, and `$REPO` means `/ssd/projects/ecom/meta-ads-library-mcp`
+(on another machine, such as the Mac: wherever this repo is cloned).
 The repo holds the facebook-ads MCP and a Python venv with Playwright (`$REPO/venv/bin/python`). Run plain
 scripts with `python3 -I`. The facebook-ads MCP is configured for `$REPO` and `/ssd/projects/ecom/cartoon-ads`.
 In any other project the `mcp__facebook-ads__*` tools won't exist, so tell the user to run it from one of those.
@@ -63,7 +64,7 @@ CPU hours needed. Add `analysis/*/media/` to `.gitignore`.
 
 ```
 cd analysis/<slug> && tmux new-session -d -s <slug>-tx \
-  "xargs -a transcribe_queue.txt -d '\n' $SKILL/scripts/transcribe_batch.sh transcripts 2>&1 | tee transcribe.log"
+  "tr '\n' '\0' < transcribe_queue.txt | xargs -0 $SKILL/scripts/transcribe_batch.sh transcripts 2>&1 | tee transcribe.log"
 ```
 It runs on CPU (`-ng`; the Jetson's CUDA build can't allocate), takes about 2.2× the audio length, skips finished
 files, and resumes if relaunched. Wait with a background until-loop on `ALL DONE|FAILED` in `transcribe.log`.

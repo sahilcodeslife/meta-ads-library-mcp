@@ -256,6 +256,16 @@ Then restart Claude.
 ## About the `skills/ad-teardown` folder
 
 That's a Claude Code skill for a full competitor teardown: download, transcribe, break down
-and build a research website. It was written for one machine. It expects whisper.cpp, the
-`ecom-sauce` knowledge base and fixed folder paths, so it won't run as-is elsewhere. The MCP
-server above doesn't need it.
+and build a research website. It was written for one Linux machine, but the scripts also handle macOS.
+The MCP server above doesn't need it.
+
+On a Mac, from the repo folder:
+
+```bash
+brew install ffmpeg tmux whisper-cpp
+mkdir -p ~/.claude/skills && ln -s "$PWD/skills/ad-teardown" ~/.claude/skills/ad-teardown
+```
+
+Download a whisper model (`ggml-large-v3-turbo-q5_0.bin`) and set `WHISPER_MODEL` to its path.
+The skill also needs the private `ecom-sauce` connector for the RMBC breakdown, and its docs
+mention `/ssd/...` paths: read those as wherever you cloned this repo.

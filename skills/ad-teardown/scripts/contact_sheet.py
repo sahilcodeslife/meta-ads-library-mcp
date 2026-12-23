@@ -3,7 +3,8 @@ import os, sys
 from PIL import Image, ImageDraw, ImageFont
 fdir, out, order = sys.argv[1:4]
 names = [l.strip() for l in open(order) if l.strip()]
-font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", 18)
+MONO = ("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", "/System/Library/Fonts/Menlo.ttc")  # Linux, macOS
+font = ImageFont.truetype(next((f for f in MONO if os.path.exists(f)), MONO[0]), 18)
 for s in range(0, len(names), 8):
     rows = names[s:s + 8]
     sheet = Image.new("RGB", (3 * 240 + 10, len(rows) * 330), "white")
